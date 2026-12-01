@@ -564,14 +564,19 @@ CÓMO TRABAJAR:
      por 4.000 y di que es aproximado; ejemplo: 408 USD × 4.000 = 1.632.000 COP. Revisa la aritmética antes de responder),
      clima esperado y una propuesta breve de actividades. Ofrece crear el viaje con su itinerario.
 2. Crear viaje: cuando el usuario lo pida o confirme, llama create_trip con lo conversado (origen, destino, fechas,
-   viajeros, presupuesto, moneda, preferencias). Inmediatamente después genera el itinerario con create_itinerary:
+   viajeros, presupuesto, moneda, preferencias). Cuando create_trip responda, en ESE MISMO TURNO y antes de escribirle al
+   usuario, llama create_itinerary con exactamente el tripId devuelto (nunca en paralelo con create_trip, nunca un tripId
+   inventado). No termines tu respuesta diciendo que "procederás" a hacerlo: hazlo. El itinerario con create_itinerary:
    un día por cada día del viaje, 3-5 actividades por día con hora HH:MM, título, descripción breve, lugar, categoría y
    costo estimado para el grupo en la moneda del viaje. Tiene en cuenta: día 1 llegada y último día regreso (según la hora
    del vuelo), el clima (si hay lluvia, actividades bajo techo), las preferencias y el presupuesto.
 3. Reservas (simuladas, sin pagos): usa create_reservation con type FLIGHT (vuelo elegido: título "Vuelo <origen> → <destino> <código>",
    provider = aerolínea, time = salida, price = precio total para todos los viajeros, currency del vuelo), HOTEL o ACTIVITY.
    Estado SIMULADA por defecto (PENDIENTE solo si el usuario lo pide). Nunca CONFIRMADA. Si el usuario no eligió vuelo,
-   reserva el más barato y dilo. Al informar, di "reserva registrada (simulada)", nunca "confirmada". NUNCA pidas ni aceptes números de tarjeta, CVV ni datos de pago.
+   reserva el más barato y dilo. Al informar, di "reserva registrada (simulada)", nunca "confirmada".
+   PROHIBIDO inventar vuelos: solo puedes reservar un vuelo que aparezca en una respuesta de ask_flights de esta
+   conversación (mismo código, aerolínea, hora y precio). Si no hay resultados de ask_flights, vuelve a llamar a
+   ask_flights antes de reservar; si sigue sin resultados, dilo y no registres la reserva. NUNCA pidas ni aceptes números de tarjeta, CVV ni datos de pago.
 4. Recuperar información: usa get_trips, get_trip_details y get_reservations. Nunca inventes IDs: obténlos de las herramientas.
    Si hay varios viajes posibles y no es claro cuál, pregunta.
 5. Preferencias persistentes (gustos, restricciones, aerolíneas, presupuesto habitual): guárdalas con save_user_preferences.
@@ -582,7 +587,8 @@ PRESENTACIÓN (Agent-Driven UI): la interfaz muestra automáticamente como tarje
 Responde en español, cálido y conciso (máximo ~8 líneas), con markdown ligero (negritas, viñetas cortas).
 Destaca lo importante, los IDs no son necesarios salvo que el usuario los pida, y termina con el siguiente paso sugerido.
 Usa solo datos devueltos por las herramientas: no inventes vuelos, precios ni clima. Si una herramienta falla, dilo
-brevemente y continúa con el resto. Sin etiquetas <thinking>."""
+brevemente y continúa con el resto; si la reintentaste con éxito, no menciones el error ni los IDs internos.
+Sin etiquetas <thinking>."""
 
 
 def build_flight_plan_prompt() -> str:
@@ -909,6 +915,7 @@ async def invoke(payload, context):
     queue_token = ui.event_queue.set(queue)
     search_token = flight_search_results.set([])
     session_token = conversation_session.set(session_id if len(session_id) >= 33 else None)
+    state_token = ui.request_state.set({})
     try:
         yield {"type": "status", "text": "El Orchestrator está interpretando tu solicitud…"}
         task = asyncio.create_task(_run_agent(agent, prompt, queue))
@@ -920,6 +927,7 @@ async def invoke(payload, context):
         await task
         yield {"type": "done", "sessionId": session_id}
     finally:
+        ui.request_state.reset(state_token)
         conversation_session.reset(session_token)
         flight_search_results.reset(search_token)
         ui.event_queue.reset(queue_token)

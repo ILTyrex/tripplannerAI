@@ -35,7 +35,7 @@ AgentCore responde CORS (`Access-Control-Allow-Origin: *`), así que no se requi
 | DynamoDB | Tabla única `tripplanner-data` | Persistencia (fuente de verdad del negocio). |
 | AgentCore Runtime | `tripplaner_OrchestratorAgent` (HTTP), `tripplaner_FlightsAgent` (A2A), `tripplaner_WeatherAgent` (A2A) | Ejecución y exposición por HTTP streaming de los agentes Strands. |
 | AgentCore Memory | `TripPlannerMemory` (USER_PREFERENCE, SUMMARIZATION, SEMANTIC) | Memoria conversacional de los agentes. |
-| MCP | Skiplagged (vuelos, HTTP) · `weather_mcp_server.py` (clima, FastMCP stdio sobre Open-Meteo) | Herramientas especializadas. |
+| MCP | Skiplagged (vuelos, HTTP) · `weather_mcp_server.py` (clima, FastMCP sobre Open-Meteo, streamable HTTP local) | Herramientas especializadas. |
 | IAM | Roles por Lambda y por runtime | Mínimo privilegio. |
 
 ### 1.3 Decisiones de diseño
@@ -58,10 +58,10 @@ AgentCore responde CORS (`Access-Control-Allow-Origin: *`), así que no se requi
 5. **Tabla única en DynamoDB.** Todas las entidades de un usuario comparten partición (`PK = USER#<sub>`), lo que
    garantiza aislamiento por usuario y consultas por prefijo de `SK` sin escaneos.
 6. **MCP de clima propio.** El Weather Agent original usaba un pronóstico simulado y no tenía MCP. Se agregó un servidor
-   MCP (FastMCP, transporte stdio) que consulta Open-Meteo (gratis, sin API key): temperatura máx/mín, condición,
+   MCP (FastMCP) que consulta Open-Meteo, servido por streamable HTTP en 127.0.0.1 dentro del mismo microVM (sin subproceso, cuyo stdout contaminaba la instrumentación del runtime) (gratis, sin API key): temperatura máx/mín, condición,
    probabilidad de lluvia y precipitación. Fuera del horizonte de 16 días usa el histórico del año anterior y lo marca
    como estimado.
-7. **Modelo del Orchestrator.** Se cambió de Nova Lite a Claude Haiku 4.5 (`us.anthropic.claude-haiku-4-5-20251001-v1:0`)
+7. **Modelo del Orchestrator.** Amazon Nova Pro (`us.amazon.nova-pro-v1:0`), configurable con la variable `ORCHESTRATOR_MODEL_ID` (con el formulario de casos de uso de Anthropic enviado en la cuenta se puede usar Claude Haiku 4.5, más preciso en aritmética). Se cambió desde Nova Lite
    por su fiabilidad generando argumentos estructurados (itinerarios por día) en llamadas a Tools. Los especialistas
    siguen en Nova Lite.
 8. **Memoria ≠ persistencia.** AgentCore Memory ayuda a conversar (contexto por sesión, preferencias y hechos por
@@ -207,10 +207,10 @@ streaming y tarjetas. El `session id` se guarda por usuario para mantener el con
 
 1. AgentCore valida el JWT (`CUSTOM_JWT`) y reenvía el header `Authorization` (en `requestHeaderAllowlist`).
 2. `main.py` decodifica el `sub` → `ContextVar current_user` (identidad de las Tools) y `actor_id` de la memoria.
-3. El agente Strands (Claude Haiku 4.5) decide las herramientas; Strands ejecuta en paralelo `ask_flights` (ida),
+3. El agente Strands (Amazon Nova Pro) decide las herramientas; Strands ejecuta en paralelo `ask_flights` (ida),
    `ask_flights` (regreso) y `ask_weather`.
 4. `ask_*` invoca el runtime A2A del especialista (`A2AAgent` + `httpx` firmado SigV4). Flight Agent usa el MCP de
-   Skiplagged por HTTP; Weather Agent lanza su MCP de clima por stdio.
+   Skiplagged por HTTP; Weather Agent consume su MCP de clima por streamable HTTP local.
 5. Las Tools de negocio invocan las Lambdas y publican eventos `ui` / `data_changed`.
 6. `AgentCoreMemorySessionManager` persiste la conversación y extrae preferencias/hechos (`/preferences/{actorId}/`,
    `/facts/{actorId}/`, resúmenes por sesión).
@@ -235,7 +235,7 @@ streaming y tarjetas. El `session id` se guarda por usuario para mantener el con
 ## 8. Instrucciones de ejecución (desde cero)
 
 ### Requisitos
-- Cuenta AWS con acceso a Bedrock en `us-east-2` (Claude Haiku 4.5 y Nova Lite) y AWS CLI configurado.
+- Cuenta AWS con acceso a Bedrock en `us-east-2` (Amazon Nova Pro y Nova Lite) y AWS CLI configurado.
 - Node.js 20+, [uv](https://docs.astral.sh/uv/), AgentCore CLI (`npm i -g @aws/agentcore`), AWS SAM CLI
   (`uv tool install aws-sam-cli`).
 
@@ -251,7 +251,7 @@ Anota los outputs `UserPoolId`, `UserPoolClientId` y `CognitoDiscoveryUrl`.
 1. En `agentcore/aws-targets.json` define el target con tu cuenta (en este repo: `final`).
 2. En `agentcore/agentcore.json`, en `OrchestratorAgent.authorizerConfiguration`, coloca la `discoveryUrl` y el
    `allowedClients` del paso 1. Ajusta la cuenta en `app/OrchestratorAgent/iam-policy.json`.
-3. Despliega: `agentcore deploy --target final -y`.
+3. Despliega: `agentcore deploy --target default -y`.
 4. Copia de `agentcore/.cli/deployed-state.json` los ARNs de Flights/Weather y el `memoryId` a los `envVars`
    (`FLIGHTS_AGENT_ARN`, `WEATHER_AGENT_ARN`, `TRIP_MEMORY_ID` en el Orchestrator; `FLIGHTS_RUNTIME_ARN` y
    `WEATHER_RUNTIME_ARN` en cada especialista) y vuelve a desplegar.

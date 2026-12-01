@@ -116,3 +116,21 @@ class FlightResultFormattingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SkiplaggedCurrentFormatTests(unittest.TestCase):
+    """Formato vigente (dic-2026): los códigos de vuelo van URL-encoded en el enlace Book."""
+
+    ROW = (
+        "| Price | Duration | Stops | Type | Airlines | Segments | Booking |\n"
+        "| --- | --- | --- | --- | --- | --- | --- |\n"
+        "| $71 | 3h 50m | 1 stop | — | Avianca | Outbound:<br/>BOG → PEI (2026-12-10 17:55:00-05:00 → "
+        "2026-12-10 19:00:00-05:00)<br/>PEI → CTG (2026-12-10 20:30:00-05:00 → 2026-12-10 21:45:00-05:00) | "
+        "[Book](https://skiplagged.com/flights/view/start?trip=d38ffaf%7C%7B%22count%22%3A2%2C%22legs%22%3A%5B%5B%22AV8443"
+        "%22%2C%22BOG%22%2C%222026-12-10T17%3A55%3A00-05%3A00%22%2C%22PEI%22%5D%2C%5B%22AV9388%22%2C%22PEI%22%2C%22"
+        "2026-12-10T20%3A30%3A00-05%3A00%22%2C%22CTG%22%5D%5D%7D) |\n"
+    )
+
+    def test_flight_codes_are_read_from_booking_legs(self):
+        result = format_flight_results(self.ROW, "BOG", "CTG", "2026-12-10")
+        self.assertIn("AV8443 / AV9388 | Avianca | salida 17:55 | $71 (más barato)", result)

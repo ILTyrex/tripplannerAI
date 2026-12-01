@@ -17,12 +17,12 @@ para planificar y gestionar viajes, sobre una arquitectura distribuida en AWS.
 
 | Componente | Recurso |
 |---|---|
-| Frontend (CloudFront) | https://d3vmzvubx89wb6.cloudfront.net |
-| API Gateway | https://ci97awf0j6.execute-api.us-east-2.amazonaws.com/prod |
-| Orchestrator (AgentCore) | `tripplaner_OrchestratorAgent-Cj0BQ6H0du` (HTTP, CUSTOM_JWT) |
-| Flight / Weather Agent | `tripplaner_FlightsAgent-0gk2C36EvR` / `tripplaner_WeatherAgent-6TkRXe30Aa` (A2A) |
+| Frontend (CloudFront) | https://dr43bh067oxx8.cloudfront.net |
+| API Gateway | https://s0a1m7hm5h.execute-api.us-east-2.amazonaws.com/prod |
+| Orchestrator (AgentCore) | `tripplaner_OrchestratorAgent-arYrJOAxNh` (HTTP, CUSTOM_JWT) |
+| Flight / Weather Agent | `tripplaner_FlightsAgent-NIrzy8HGru` / `tripplaner_WeatherAgent-aJJvVI7ABv` (A2A) |
 | DynamoDB | `tripplanner-data` |
-| Stacks | `tripplanner-backend` (SAM) · `AgentCore-tripplaner-final` (AgentCore CDK) |
+| Stacks | `tripplanner-backend` (SAM) · `AgentCore-tripplaner-default` (AgentCore CDK) |
 
 ## Estructura
 
@@ -45,7 +45,7 @@ tests/                   Pruebas unitarias (pytest) y backend_smoke.mjs (pruebas
 
 ```bash
 cd backend && sam deploy && cd ..                 # 1. backend serverless
-agentcore deploy --target final -y                # 2. agentes en AgentCore
+agentcore deploy --target default -y                # 2. agentes en AgentCore
 bash scripts/deploy_frontend.sh                   # 3. frontend en S3 + CloudFront
 node tests/backend_smoke.mjs                      # 4. verificación del canal 1
 ```
@@ -70,6 +70,6 @@ Detalle completo (modelo de datos, APIs, Lambdas, Tools, integración de agentes
 ## Pruebas
 
 ```bash
-pytest tests                 # 43 pruebas unitarias de agentes, MCP de clima, parsing y Tools
+pytest tests                 # 45 pruebas unitarias de agentes, MCP de clima, parsing y Tools
 node tests/backend_smoke.mjs # 15 verificaciones contra el API desplegado (auth, validación, aislamiento, pagos)
 ```

@@ -328,6 +328,43 @@ class UiParsingTests(unittest.TestCase):
         self.assertEqual(orchestrator.ui.decode_jwt_claims(None), {})
 
 
+class ParallelTripItineraryTests(unittest.IsolatedAsyncioTestCase):
+    async def test_itinerary_uses_trip_created_in_parallel_in_same_request(self):
+        import asyncio
+        import io
+        import json as _json
+        import business_tools
+
+        calls = []
+
+        def fake_invoke(**kwargs):
+            payload = _json.loads(kwargs["Payload"])
+            calls.append((payload["action"], payload["params"].get("tripId")))
+            if payload["action"] == "create_trip":
+                import time
+                time.sleep(0.2)
+                data = {"tripId": "trip-real", "destination": "Cartagena"}
+            else:
+                data = {"tripId": payload["params"]["tripId"], "days": []}
+            return {"Payload": io.BytesIO(_json.dumps({"ok": True, "data": data}).encode())}
+
+        fake_lambda = unittest.mock.MagicMock()
+        fake_lambda.invoke.side_effect = fake_invoke
+        user_token = orchestrator.ui.current_user.set(orchestrator.ui.UserContext("user-1234-abcd"))
+        state_token = orchestrator.ui.request_state.set({})
+        try:
+            with patch.object(business_tools, "_lambda", fake_lambda):
+                await asyncio.gather(
+                    business_tools.create_trip("Cartagena", "2026-12-10", "2026-12-13"),
+                    business_tools.create_itinerary("trip-inventado", [{"day": 1, "activities": []}]),
+                )
+        finally:
+            orchestrator.ui.request_state.reset(state_token)
+            orchestrator.ui.current_user.reset(user_token)
+
+        self.assertIn(("create_itinerary", "trip-real"), calls)
+
+
 class BusinessToolsTests(unittest.IsolatedAsyncioTestCase):
     async def test_tools_require_authenticated_user(self):
         import business_tools

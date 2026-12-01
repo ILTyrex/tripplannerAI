@@ -114,6 +114,10 @@ async def create_trip(
         notes: notas adicionales.
     """
     ui.status(f"Guardando el viaje a {destination}…")
+    state = ui.request_state.get()
+    done = asyncio.Event()
+    if state is not None:
+        state["trip_created"] = done
     try:
         trip = await _invoke("trips", "create_trip", {
             "destination": destination, "startDate": start_date, "endDate": end_date,
@@ -121,10 +125,22 @@ async def create_trip(
             "title": title, "preferences": preferences, "notes": notes,
         })
     except ToolError as exc:
+        done.set()
         return _err(exc)
+    if state is not None:
+        state["created_trip_id"] = trip["tripId"]
+    done.set()
     ui.ui({"type": "trip", "trip": trip})
     ui.changed("trips")
-    return _ok(trip)
+    return json.dumps({
+        "ok": True,
+        "data": trip,
+        "siguiente_paso": (
+            f"Viaje guardado con tripId={trip['tripId']}. Si el usuario pidió itinerario o actividades, llama AHORA "
+            f"a create_itinerary con trip_id='{trip['tripId']}' (un día por cada fecha entre {start_date} y {end_date}) "
+            "antes de responderle."
+        ),
+    }, ensure_ascii=False)
 
 
 @tool
@@ -209,6 +225,30 @@ ITINERARY_DAY_HELP = (
 )
 
 
+async def _resolve_trip_id(trip_id: str) -> str:
+    """Si en esta petición se está creando/creó un viaje, espera y usa su tripId real.
+
+    Algunos modelos llaman create_itinerary en paralelo con create_trip y adivinan el tripId.
+    Solo se sustituye cuando el id recibido no coincide con el viaje creado en la misma petición.
+    """
+    state = ui.request_state.get()
+    if state is None:
+        return trip_id
+    if "trip_created" not in state:
+        await asyncio.sleep(0.3)  # create_trip pudo arrancar un instante después en paralelo
+        if "trip_created" not in state:
+            return trip_id
+    try:
+        await asyncio.wait_for(state["trip_created"].wait(), timeout=30)
+    except asyncio.TimeoutError:
+        return trip_id
+    created = state.get("created_trip_id")
+    if created and trip_id != created:
+        log.info("create_itinerary: se usa el viaje recién creado %s en lugar de %s", created, trip_id)
+        return created
+    return trip_id
+
+
 @tool
 async def create_itinerary(trip_id: str, days: list[dict], notes: str = "") -> str:
     """CreateItinerary: crea el itinerario (agenda por día) de un viaje.
@@ -222,6 +262,7 @@ async def create_itinerary(trip_id: str, days: list[dict], notes: str = "") -> s
         notes: recomendaciones generales (clima, presupuesto).
     """
     ui.status("Generando y guardando el itinerario…")
+    trip_id = await _resolve_trip_id(trip_id)
     try:
         itinerary = await _invoke("itineraries", "create_itinerary", {"tripId": trip_id, "days": days, "notes": notes})
     except ToolError as exc:

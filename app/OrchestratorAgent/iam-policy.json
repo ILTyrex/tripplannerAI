@@ -6,8 +6,8 @@
       "Effect": "Allow",
       "Action": ["bedrock-agentcore:InvokeAgentRuntime", "bedrock-agentcore:GetAgentCard"],
       "Resource": [
-        "arn:aws:bedrock-agentcore:us-east-2:542489916996:runtime/tripplaner_FlightsAgent-*",
-        "arn:aws:bedrock-agentcore:us-east-2:542489916996:runtime/tripplaner_WeatherAgent-*"
+        "arn:aws:bedrock-agentcore:us-east-2:289076681196:runtime/tripplaner_FlightsAgent-*",
+        "arn:aws:bedrock-agentcore:us-east-2:289076681196:runtime/tripplaner_WeatherAgent-*"
       ]
     },
     {
@@ -15,10 +15,10 @@
       "Effect": "Allow",
       "Action": "lambda:InvokeFunction",
       "Resource": [
-        "arn:aws:lambda:us-east-2:542489916996:function:tripplanner-trips",
-        "arn:aws:lambda:us-east-2:542489916996:function:tripplanner-itineraries",
-        "arn:aws:lambda:us-east-2:542489916996:function:tripplanner-reservations",
-        "arn:aws:lambda:us-east-2:542489916996:function:tripplanner-users"
+        "arn:aws:lambda:us-east-2:289076681196:function:tripplanner-trips",
+        "arn:aws:lambda:us-east-2:289076681196:function:tripplanner-itineraries",
+        "arn:aws:lambda:us-east-2:289076681196:function:tripplanner-reservations",
+        "arn:aws:lambda:us-east-2:289076681196:function:tripplanner-users"
       ]
     }
   ]

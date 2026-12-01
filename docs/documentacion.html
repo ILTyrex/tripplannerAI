@@ -97,7 +97,7 @@
       <dl class="kv">
         <dt>Equipo</dt><dd>josedavid019 · IlTyrex</dd>
         <dt>Fecha</dt><dd>21 de noviembre de 2026</dd>
-        <dt>Aplicación</dt><dd>https://d3vmzvubx89wb6.cloudfront.net</dd>
+        <dt>Aplicación</dt><dd>https://dr43bh067oxx8.cloudfront.net</dd>
         <dt>Repositorio</dt><dd>https://github.com/ILTyrex/tripplannerAI</dd>
       </dl>
     </div>
@@ -105,7 +105,7 @@
       <div class="lbl">Agentes</div><div class="val">3 · Strands</div>
       <div class="lbl">Tools de negocio</div><div class="val">11 · Lambda</div>
       <div class="lbl">Región</div><div class="val">us-east-2</div>
-      <div class="lbl">Pruebas</div><div class="val">43 + 15 ✓</div>
+      <div class="lbl">Pruebas</div><div class="val">45 + 15 ✓</div>
     </div>
   </div>
   <div class="chips"><span>Vuelos</span><span>Clima</span><span>Viajes</span><span>Itinerarios</span><span>Reservas</span><span>Exportación PDF</span></div>
@@ -118,7 +118,7 @@
   <table>
     <thead><tr><th style="width:6mm">#</th><th>Entregable</th><th>Dónde está</th><th style="width:22mm">Estado</th></tr></thead>
     <tbody>
-      <tr><td>1</td><td>Aplicación frontend publicada en Amazon S3 (con CloudFront)</td><td><code>https://d3vmzvubx89wb6.cloudfront.net</code></td><td><span class="pill p-ok">Desplegado</span></td></tr>
+      <tr><td>1</td><td>Aplicación frontend publicada en Amazon S3 (con CloudFront)</td><td><code>https://dr43bh067oxx8.cloudfront.net</code></td><td><span class="pill p-ok">Desplegado</span></td></tr>
       <tr><td>2</td><td>Backend serverless: Lambdas y API Gateway</td><td>Stack AWS SAM <code>tripplanner-backend</code> · 5 funciones · HTTP API con autorizador JWT de Cognito</td><td><span class="pill p-ok">Desplegado</span></td></tr>
       <tr><td>3</td><td>DynamoDB con persistencia funcional</td><td>Tabla <code>tripplanner-data</code> (modelo en la sección 2)</td><td><span class="pill p-ok">Desplegado</span></td></tr>
       <tr><td>4</td><td>Diagrama de arquitectura con los dos canales</td><td>Figura 1 de este documento · <code>docs/arquitectura.svg</code></td><td><span class="pill p-teal">Incluido</span></td></tr>
@@ -129,7 +129,7 @@
   </table>
 
   <h2>Cómo probar la aplicación</h2>
-  <p>Abra <b>https://d3vmzvubx89wb6.cloudfront.net</b> y cree una cuenta con <b>Crear cuenta</b> (la confirmación es automática).
+  <p>Abra <b>https://dr43bh067oxx8.cloudfront.net</b> y cree una cuenta con <b>Crear cuenta</b> (la confirmación es automática).
     En <b>Asistente</b> pulse la primera sugerencia (vacaciones en Cartagena): el Orchestrator consulta en paralelo al
     Flight Agent y al Weather Agent mediante MCP y muestra tarjetas de vuelos y de clima. Después escriba
     <i>“Sí, crea el viaje con ese plan y genera el itinerario”</i> y <i>“Reserva el vuelo de ida más barato para los 3”</i>.
@@ -141,7 +141,7 @@
 
   <h2>Verificación</h2>
   <div class="grid2">
-    <div class="card"><h3>43 pruebas unitarias</h3><p>pytest sobre el Orchestrator (streaming, identidad JWT, parsing de vuelos/clima, Tools), Flight Agent, Weather Agent y el MCP de clima.</p></div>
+    <div class="card"><h3>45 pruebas unitarias</h3><p>pytest sobre el Orchestrator (streaming, identidad JWT, parsing de vuelos/clima, Tools), Flight Agent, Weather Agent y el MCP de clima.</p></div>
     <div class="card"><h3>15 pruebas contra el API desplegado</h3><p><code>tests/backend_smoke.mjs</code>: autenticación, CRUD, validaciones, rechazo de tarjetas, estado CONFIRMADA y aislamiento entre usuarios.</p></div>
   </div>
 </section>
@@ -166,7 +166,7 @@
       <tr><td><b>Amazon DynamoDB</b></td><td>Persistencia (fuente de verdad)</td><td>Tabla única <code>tripplanner-data</code></td></tr>
       <tr><td><b>Amazon Bedrock AgentCore</b></td><td>Ejecución de los agentes y memoria</td><td>3 runtimes (1 HTTP + 2 A2A) + 1 Memory con 3 estrategias</td></tr>
       <tr><td><b>Strands Agents</b></td><td>Comportamiento agéntico y Tools</td><td><code>app/*Agent/main.py</code></td></tr>
-      <tr><td><b>MCP</b></td><td>Herramientas especializadas</td><td>Skiplagged (vuelos, HTTP) y servidor MCP propio sobre Open-Meteo (clima, stdio)</td></tr>
+      <tr><td><b>MCP</b></td><td>Herramientas especializadas</td><td>Skiplagged (vuelos, HTTP) y servidor MCP propio sobre Open-Meteo (clima, streamable HTTP local)</td></tr>
       <tr><td><b>IAM</b></td><td>Seguridad</td><td>Una política por Lambda, política adicional del Orchestrator, OAC en S3</td></tr>
       <tr><td><b>AWS SAM / AgentCore CLI</b></td><td>Infraestructura como código</td><td><code>backend/template.yaml</code> · <code>agentcore/agentcore.json</code></td></tr>
     </tbody>
@@ -180,10 +180,10 @@
       <tr><td>Las Tools invocan las mismas Lambdas del Canal 1 (<code>lambda:InvokeFunction</code>)</td><td>Una sola implementación de negocio y validación. La identidad (<code>userId</code>) sale del <code>sub</code> del JWT validado por AgentCore, nunca de un argumento del modelo: aunque el LLM se equivoque o reciba una inyección de prompt, no puede tocar datos de otro usuario.</td></tr>
       <tr><td>Eventos SSE tipados: <code>status</code>, <code>tool</code>, <code>text</code>, <code>ui</code>, <code>data_changed</code>, <code>error</code>, <code>done</code></td><td>Indicadores de procesamiento en tiempo real y tarjetas construidas desde datos estructurados (Agent-Driven UI), no desde texto.</td></tr>
       <tr><td>Datos visuales emitidos por las Tools, no por el texto del LLM</td><td>Las tarjetas usan la respuesta real del MCP/Lambda. Flight y Weather devuelven la salida de su herramienta tal cual (<code>FlightResponseAgent</code>, <code>WeatherResponseAgent</code>).</td></tr>
-      <tr><td>MCP de clima propio (FastMCP, stdio) sobre Open-Meteo</td><td>El Weather Agent original usaba datos simulados. Open-Meteo es gratuito y sin API key; para fechas fuera de 16 días se usa el histórico del año anterior marcado como “estimado”.</td></tr>
+      <tr><td>MCP de clima propio (FastMCP, streamable HTTP local) sobre Open-Meteo</td><td>El Weather Agent original usaba datos simulados. Open-Meteo es gratuito y sin API key; para fechas fuera de 16 días se usa el histórico del año anterior marcado como “estimado”.</td></tr>
       <tr><td>Tabla única con <code>PK = USER#&lt;sub&gt;</code></td><td>Aislamiento estructural por usuario, consultas por prefijo sin escaneos, un solo recurso que proteger.</td></tr>
       <tr><td>Cognito JWT en ambos canales (sin claves AWS en el navegador)</td><td>API Gateway valida el ID token; AgentCore valida el access token (<code>client_id</code>). El navegador solo conoce identificadores públicos.</td></tr>
-      <tr><td>Claude Haiku 4.5 para el Orchestrator, Nova Lite para especialistas</td><td>El Orchestrator genera argumentos estructurados (itinerarios por día) y encadena varias Tools; Haiku 4.5 es más fiable en tool-calling. Los especialistas hacen tareas simples.</td></tr>
+      <tr><td>Amazon Nova Pro para el Orchestrator, Nova Lite para especialistas (modelo configurable)</td><td>El Orchestrator encadena varias Tools y genera argumentos estructurados (itinerarios por día). El modelo se define con <code>ORCHESTRATOR_MODEL_ID</code>: con el formulario de Anthropic enviado puede usarse Claude Haiku 4.5. Las Tools refuerzan el flujo en código (p. ej. el itinerario espera al <code>tripId</code> real) para no depender del modelo.</td></tr>
       <tr><td>Sesión del especialista reutilizada por conversación</td><td>El Orchestrator envía <code>X-Amzn-Bedrock-AgentCore-Runtime-Session-Id</code> estable a Flight/Weather para reutilizar el microVM caliente.</td></tr>
       <tr><td>AWS SAM para backend y hosting</td><td>Infraestructura reproducible con <code>sam deploy</code>; el modelo de datos y los permisos quedan versionados.</td></tr>
     </tbody>
@@ -243,7 +243,7 @@
 <!-- ============================================================ 3. APIS -->
 <section>
   <h1><span class="n">3.</span>APIs</h1>
-  <p>Base: <code>https://ci97awf0j6.execute-api.us-east-2.amazonaws.com/prod</code>. Todas las rutas requieren <code>Authorization: Bearer &lt;JWT de Cognito&gt;</code>. Formato JSON, fechas <code>YYYY-MM-DD</code>. CORS: origen de CloudFront y <code>http://localhost:5173</code>. Throttling: 20 req/s, ráfaga 50.</p>
+  <p>Base: <code>https://s0a1m7hm5h.execute-api.us-east-2.amazonaws.com/prod</code>. Todas las rutas requieren <code>Authorization: Bearer &lt;JWT de Cognito&gt;</code>. Formato JSON, fechas <code>YYYY-MM-DD</code>. CORS: origen de CloudFront y <code>http://localhost:5173</code>. Throttling: 20 req/s, ráfaga 50.</p>
   <table>
     <thead><tr><th style="width:12mm">Método</th><th>Ruta</th><th>Descripción</th><th>Body / parámetros</th><th>Respuesta</th></tr></thead>
     <tbody>
@@ -329,7 +329,7 @@
     <thead><tr><th>Agente</th><th>Servidor MCP</th><th>Herramientas</th></tr></thead>
     <tbody>
       <tr><td>Flight Agent</td><td><code>https://mcp.skiplagged.com/mcp</code> (streamable HTTP, sin API key)</td><td>sk_resolve_iata, sk_flights_search</td></tr>
-      <tr><td>Weather Agent</td><td><code>app/WeatherAgent/weather_mcp_server.py</code> (FastMCP stdio sobre Open-Meteo: geocodificación, pronóstico y archivo histórico)</td><td>get_weather_forecast (temperatura máx/mín, condición, % de lluvia, precipitación)</td></tr>
+      <tr><td>Weather Agent</td><td><code>app/WeatherAgent/weather_mcp_server.py</code> (FastMCP sobre Open-Meteo, streamable HTTP en 127.0.0.1: geocodificación, pronóstico y archivo histórico)</td><td>get_weather_forecast (temperatura máx/mín, condición, % de lluvia, precipitación)</td></tr>
     </tbody>
   </table>
 </section>
@@ -400,7 +400,7 @@
 <section>
   <h1><span class="n">8.</span>Instrucciones de ejecución</h1>
   <h2>Requisitos</h2>
-  <p>AWS CLI v2 con credenciales (us-east-2), AWS SAM CLI (<code>uv tool install aws-sam-cli</code>), Node.js 20+, AgentCore CLI, <code>uv</code>. Acceso en Bedrock a Claude Haiku 4.5 y Amazon Nova Lite.</p>
+  <p>AWS CLI v2 con credenciales (us-east-2), AWS SAM CLI (<code>uv tool install aws-sam-cli</code>), Node.js 20+, AgentCore CLI, <code>uv</code>. Acceso en Bedrock a Amazon Nova Pro y Nova Lite.</p>
   <h2>Paso 1 · Backend serverless (SAM)</h2>
   <pre>cd backend
 sam validate --lint
@@ -408,9 +408,9 @@ sam deploy            <span class="c"># samconfig.toml: stack tripplanner-backen
   <p>Salidas usadas después: <code>UserPoolId</code>, <code>UserPoolClientId</code>, <code>CognitoDiscoveryUrl</code>, <code>ApiUrl</code>, <code>FrontendUrl</code>.</p>
   <h2>Paso 2 · Agentes (AgentCore)</h2>
   <ol class="steps">
-    <li>En <code>agentcore/aws-targets.json</code> definir el target con la cuenta (en este repositorio: <code>final</code>).</li>
+    <li>En <code>agentcore/aws-targets.json</code> definir el target con la cuenta (en este repositorio: <code>default</code>, cuenta 289076681196).</li>
     <li>En <code>agentcore/agentcore.json</code> <svg class="ar" viewBox="0 0 16 10" aria-label="→"><path d="M1 5h12M9 1.5 13 5 9 8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> <code>OrchestratorAgent.authorizerConfiguration</code>: <code>discoveryUrl</code> y <code>allowedClients</code> del paso 1. Ajustar la cuenta en <code>app/OrchestratorAgent/iam-policy.json</code>.</li>
-    <li><code>agentcore deploy --target final -y</code></li>
+    <li><code>agentcore deploy --target default -y</code></li>
     <li>Copiar de <code>agentcore/.cli/deployed-state.json</code> los ARNs de Flight/Weather y el <code>memoryId</code> a los <code>envVars</code> (<code>FLIGHTS_AGENT_ARN</code>, <code>WEATHER_AGENT_ARN</code>, <code>TRIP_MEMORY_ID</code>, <code>FLIGHTS_RUNTIME_ARN</code>, <code>WEATHER_RUNTIME_ARN</code>) y volver a desplegar.</li>
   </ol>
   <h2>Paso 3 · Frontend (S3 + CloudFront)</h2>
@@ -418,18 +418,18 @@ sam deploy            <span class="c"># samconfig.toml: stack tripplanner-backen
   <h2>Desarrollo local y pruebas</h2>
   <pre>node scripts/serve.mjs            <span class="c"># frontend local en http://localhost:5173 (usa el despliegue AWS)</span>
 node tests/backend_smoke.mjs      <span class="c"># 15 verificaciones del Canal 1</span>
-pytest tests                      <span class="c"># 43 pruebas unitarias de agentes, MCP y Tools</span></pre>
+pytest tests                      <span class="c"># 45 pruebas unitarias de agentes, MCP y Tools</span></pre>
   <h2>Recursos desplegados</h2>
   <table>
     <thead><tr><th>Recurso</th><th>Identificador</th></tr></thead>
     <tbody>
-      <tr><td>Frontend</td><td><code>https://d3vmzvubx89wb6.cloudfront.net</code></td></tr>
-      <tr><td>API Gateway</td><td><code>https://ci97awf0j6.execute-api.us-east-2.amazonaws.com/prod</code></td></tr>
-      <tr><td>Orchestrator Agent</td><td><code>tripplaner_OrchestratorAgent-Cj0BQ6H0du</code> (HTTP · CUSTOM_JWT)</td></tr>
-      <tr><td>Flight Agent / Weather Agent</td><td><code>tripplaner_FlightsAgent-0gk2C36EvR</code> / <code>tripplaner_WeatherAgent-6TkRXe30Aa</code> (A2A)</td></tr>
-      <tr><td>Memoria</td><td><code>tripplaner_TripPlannerMemory-Xk1G7GCxbv</code></td></tr>
+      <tr><td>Frontend</td><td><code>https://dr43bh067oxx8.cloudfront.net</code></td></tr>
+      <tr><td>API Gateway</td><td><code>https://s0a1m7hm5h.execute-api.us-east-2.amazonaws.com/prod</code></td></tr>
+      <tr><td>Orchestrator Agent</td><td><code>tripplaner_OrchestratorAgent-arYrJOAxNh</code> (HTTP · CUSTOM_JWT)</td></tr>
+      <tr><td>Flight Agent / Weather Agent</td><td><code>tripplaner_FlightsAgent-NIrzy8HGru</code> / <code>tripplaner_WeatherAgent-aJJvVI7ABv</code> (A2A)</td></tr>
+      <tr><td>Memoria</td><td><code>tripplaner_TripPlannerMemory-Z0ubr16QhZ</code></td></tr>
       <tr><td>DynamoDB</td><td><code>tripplanner-data</code></td></tr>
-      <tr><td>Stacks</td><td><code>tripplanner-backend</code> (SAM) · <code>AgentCore-tripplaner-final</code> (AgentCore CDK)</td></tr>
+      <tr><td>Stacks</td><td><code>tripplanner-backend</code> (SAM) · <code>AgentCore-tripplaner-default</code> (AgentCore CDK)</td></tr>
     </tbody>
   </table>
 </section>

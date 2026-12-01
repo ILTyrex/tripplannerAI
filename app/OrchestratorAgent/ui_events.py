@@ -26,6 +26,9 @@ class UserContext:
 
 
 current_user: ContextVar[UserContext | None] = ContextVar("current_user", default=None)
+# Estado compartido por las Tools de una misma petición (p.ej. el viaje recién creado), para que
+# create_itinerary use el tripId real aunque el modelo lo llame en paralelo con create_trip.
+request_state: ContextVar[dict | None] = ContextVar("request_state", default=None)
 event_queue: ContextVar[asyncio.Queue | None] = ContextVar("event_queue", default=None)
 
 

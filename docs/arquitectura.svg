@@ -67,7 +67,7 @@
   <text x="865" y="328" text-anchor="middle" class="t">Amazon Bedrock AgentCore Runtime · Orchestrator Agent (Strands, HTTP)</text>
   <text x="865" y="347" text-anchor="middle" class="s">Autorizador CUSTOM_JWT (Cognito, client_id) · identidad = sub del JWT</text>
   <text x="865" y="365" text-anchor="middle" class="s">Interpreta · decide · coordina · eventos: status / text / ui / data_changed</text>
-  <text x="865" y="383" text-anchor="middle" class="s">Modelo: Claude Haiku 4.5 (Bedrock) · AgentCore Memory (preferencias, resúmenes, hechos)</text>
+  <text x="865" y="383" text-anchor="middle" class="s">Modelo: Amazon Nova Pro (Bedrock) · AgentCore Memory (preferencias, resúmenes, hechos)</text>
 
   <rect x="600" y="430" width="160" height="70" rx="10" class="ag"/>
   <text x="680" y="455" text-anchor="middle" class="t">Flight Agent</text><text x="680" y="473" text-anchor="middle" class="s">A2A · AgentCore</text><text x="680" y="489" text-anchor="middle" class="s">ask_flights</text>
@@ -83,7 +83,7 @@
   <rect x="600" y="530" width="160" height="62" rx="10" class="mcp"/>
   <text x="680" y="554" text-anchor="middle" class="t">MCP de vuelos</text><text x="680" y="573" text-anchor="middle" class="s">Skiplagged (HTTP)</text>
   <rect x="785" y="530" width="160" height="62" rx="10" class="mcp"/>
-  <text x="865" y="554" text-anchor="middle" class="t">MCP de clima</text><text x="865" y="573" text-anchor="middle" class="s">FastMCP stdio · Open-Meteo</text>
+  <text x="865" y="554" text-anchor="middle" class="t">MCP de clima</text><text x="865" y="573" text-anchor="middle" class="s">FastMCP HTTP local · Open-Meteo</text>
   <line x1="680" y1="500" x2="680" y2="528" stroke="#4561c9" stroke-width="1.8" marker-end="url(#a)"/>
   <line x1="865" y1="500" x2="865" y2="528" stroke="#4561c9" stroke-width="1.8" marker-end="url(#a)"/>
   <text x="1050" y="560" text-anchor="middle" class="s">lambda:Invoke (IAM)</text>

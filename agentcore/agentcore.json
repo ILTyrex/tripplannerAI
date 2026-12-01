@@ -20,7 +20,7 @@
       "envVars": [
         {
           "name": "FLIGHTS_RUNTIME_ARN",
-          "value": "arn:aws:bedrock-agentcore:us-east-2:542489916996:runtime/tripplaner_FlightsAgent-0gk2C36EvR"
+          "value": "arn:aws:bedrock-agentcore:us-east-2:289076681196:runtime/tripplaner_FlightsAgent-NIrzy8HGru"
         }
       ]
     },
@@ -36,7 +36,7 @@
       "envVars": [
         {
           "name": "WEATHER_RUNTIME_ARN",
-          "value": "arn:aws:bedrock-agentcore:us-east-2:542489916996:runtime/tripplaner_WeatherAgent-6TkRXe30Aa"
+          "value": "arn:aws:bedrock-agentcore:us-east-2:289076681196:runtime/tripplaner_WeatherAgent-aJJvVI7ABv"
         }
       ]
     },
@@ -71,24 +71,28 @@
         },
         {
           "name": "FLIGHTS_AGENT_ARN",
-          "value": "arn:aws:bedrock-agentcore:us-east-2:542489916996:runtime/tripplaner_FlightsAgent-0gk2C36EvR"
+          "value": "arn:aws:bedrock-agentcore:us-east-2:289076681196:runtime/tripplaner_FlightsAgent-NIrzy8HGru"
         },
         {
           "name": "WEATHER_AGENT_ARN",
-          "value": "arn:aws:bedrock-agentcore:us-east-2:542489916996:runtime/tripplaner_WeatherAgent-6TkRXe30Aa"
+          "value": "arn:aws:bedrock-agentcore:us-east-2:289076681196:runtime/tripplaner_WeatherAgent-aJJvVI7ABv"
         },
         {
           "name": "TRIP_MEMORY_ID",
-          "value": "tripplaner_TripPlannerMemory-Xk1G7GCxbv"
+          "value": "tripplaner_TripPlannerMemory-Z0ubr16QhZ"
+        },
+        {
+          "name": "ORCHESTRATOR_MODEL_ID",
+          "value": "us.amazon.nova-pro-v1:0"
         }
       ],
       "description": "Orchestrator: interpreta, decide y coordina Flight/Weather Agents y Tools de negocio (Lambda).",
       "authorizerType": "CUSTOM_JWT",
       "authorizerConfiguration": {
         "customJwtAuthorizer": {
-          "discoveryUrl": "https://cognito-idp.us-east-2.amazonaws.com/us-east-2_q9KOlx6ik/.well-known/openid-configuration",
+          "discoveryUrl": "https://cognito-idp.us-east-2.amazonaws.com/us-east-2_SNqzo2ALq/.well-known/openid-configuration",
           "allowedClients": [
-            "3m98306jko6phmbqjdhg44p7ar"
+            "3flhjm82agpo9qi3g50dkib23d"
           ]
         }
       },

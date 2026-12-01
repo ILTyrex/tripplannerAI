@@ -1,9 +1,12 @@
 # app/WeatherAgent/main.py
 """Weather Agent (A2A) de TripPlanner.
 
-Especialista en clima. Consume el MCP de clima (`weather_mcp_server.py`, servidor MCP stdio
-sobre Open-Meteo) mediante el cliente MCP de Strands. Devuelve al Orchestrator el JSON
-estructurado de la herramienta para que el frontend lo renderice como tarjetas (Agent-Driven UI).
+Especialista en clima. Consume el MCP de clima (`weather_mcp_server.py`, servidor FastMCP sobre
+Open-Meteo) mediante el cliente MCP de Strands. El servidor MCP se sirve por streamable HTTP en
+127.0.0.1 dentro del mismo microVM (hilo propio): evita depender de un subproceso stdio, cuyo
+stdout puede contaminarse con la instrumentación que inyecta el runtime de AgentCore.
+Devuelve al Orchestrator el JSON estructurado de la herramienta para que el frontend lo renderice
+como tarjetas (Agent-Driven UI).
 """
 
 import hashlib
@@ -18,7 +21,9 @@ from pathlib import Path
 from urllib.parse import quote
 from uuid import uuid4
 
-from mcp import StdioServerParameters, stdio_client
+import socket
+
+from mcp.client.streamable_http import streamable_http_client
 from strands import Agent, tool
 from strands.models import BedrockModel
 from strands.multiagent.a2a import A2AServer
@@ -33,30 +38,56 @@ logger = logging.getLogger(__name__)
 REGION = os.environ.get("AWS_REGION", "us-east-2")
 MODEL_ID = os.environ.get("WEATHER_MODEL_ID", "us.amazon.nova-lite-v1:0")
 MCP_SERVER = Path(__file__).with_name("weather_mcp_server.py")
+MCP_HOST = "127.0.0.1"
+MCP_PORT = int(os.environ.get("WEATHER_MCP_PORT", "8765"))
 
 _weather_mcp: MCPClient | None = None
 _mcp_lock = threading.Lock()
+_server_thread: threading.Thread | None = None
 
 
 def get_weather_mcp() -> MCPClient:
-    """Sesión MCP (stdio) abierta una sola vez y reutilizada durante la vida del proceso."""
+    """Sesión MCP abierta una sola vez y reutilizada durante la vida del proceso."""
     global _weather_mcp
     with _mcp_lock:
         return _start_mcp() if _weather_mcp is None else _weather_mcp
 
 
+def _port_open() -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.3)
+        return s.connect_ex((MCP_HOST, MCP_PORT)) == 0
+
+
+def _ensure_mcp_server() -> None:
+    """Levanta el servidor MCP de clima (streamable HTTP) en un hilo si aún no escucha."""
+    global _server_thread
+    if _port_open():
+        return
+    if _server_thread is None or not _server_thread.is_alive():
+        import uvicorn
+
+        import weather_mcp_server
+
+        weather_mcp_server.mcp.settings.host = MCP_HOST
+        weather_mcp_server.mcp.settings.port = MCP_PORT
+        app = weather_mcp_server.mcp.streamable_http_app()
+        server = uvicorn.Server(uvicorn.Config(app, host=MCP_HOST, port=MCP_PORT, log_level="warning"))
+        _server_thread = threading.Thread(target=server.run, name="weather-mcp", daemon=True)
+        _server_thread.start()
+    deadline = time.monotonic() + 15
+    while not _port_open():
+        if time.monotonic() > deadline:
+            raise RuntimeError("El servidor MCP de clima no arrancó a tiempo")
+        time.sleep(0.1)
+    logger.info("Servidor MCP de clima escuchando en http://%s:%s/mcp", MCP_HOST, MCP_PORT)
+
+
 def _start_mcp() -> MCPClient:
     global _weather_mcp
     if _weather_mcp is None:
-        client = MCPClient(
-            lambda: stdio_client(
-                StdioServerParameters(
-                    command=sys.executable,
-                    args=[str(MCP_SERVER)],
-                    env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)},
-                )
-            )
-        )
+        _ensure_mcp_server()
+        client = MCPClient(lambda: streamable_http_client(f"http://{MCP_HOST}:{MCP_PORT}/mcp"))
         client.start()
         tools = {t.tool_name for t in client.list_tools_sync()}
         if "get_weather_forecast" not in tools:

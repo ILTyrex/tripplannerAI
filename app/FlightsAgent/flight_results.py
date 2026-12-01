@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime, time
 from decimal import Decimal
 from typing import Sequence
+from urllib.parse import unquote
 
 
 @dataclass(frozen=True)
@@ -20,6 +21,7 @@ PRICE_PATTERN = re.compile(
     r"\s*(?P<suffix>[A-Z]{3})?\s*$"
 )
 TRIP_PATTERN = re.compile(r"#trip=([A-Z0-9]+(?:-[A-Z0-9]+)*)")
+LEG_CODE_PATTERN = re.compile(r'\[\s*"([A-Z0-9]{2}\d{1,4})"\s*,\s*"[A-Z]{3}"')
 FLIGHT_CODE_PATTERN = re.compile(r"\b[A-Z]{2,3}\d{2,4}\b")
 DEPARTURE_PATTERN = re.compile(r"\b(\d{1,2}:\d{2})(?::\d{2})?")
 
@@ -110,7 +112,12 @@ def _parse_offer(row: str, columns: dict[str, int | None]) -> FlightOffer | None
     departure_time = time.fromisoformat(departure_match.group(1))
 
     trip_match = TRIP_PATTERN.search(booking)
-    if trip_match:
+    # Formato actual de Skiplagged: los códigos van URL-encoded en el JSON "legs" del enlace Book:
+    # trip=<hash>|{"legs":[["AV8443","BOG","...","PEI","..."],["AV9388","PEI",...]]}
+    leg_codes = LEG_CODE_PATTERN.findall(unquote(booking))
+    if leg_codes:
+        flight = " / ".join(dict.fromkeys(leg_codes))
+    elif trip_match:
         flight = " / ".join(trip_match.group(1).split("-"))
     else:
         flight_codes = FLIGHT_CODE_PATTERN.findall(segments)
